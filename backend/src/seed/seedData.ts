@@ -18,7 +18,30 @@ export const seedDatabase = async (): Promise<void> => {
   }
 
   // 1. Create Core Role Users
-  console.log('[Seeder] Creating 4 demo users for each MoSPI role...');
+  console.log('[Seeder] Creating primary Saiprasad admin account and demo users for each MoSPI role...');
+  
+  await UserRepo.create({
+    name: 'Saiprasad',
+    email: 'poolasai23@lpu.in',
+    password: 'sai1234',
+    role: 'admin',
+    department: 'Central Project Monitoring Directorate',
+    organization: 'Ministry of Statistics & Programme Implementation (MoSPI)',
+    phone: '+91 98765 43210',
+    assignedProjects: ['PRJ-NHAI-001', 'PRJ-IR-002', 'PRJ-DMRC-003', 'PRJ-JJM-004']
+  });
+
+  await UserRepo.create({
+    name: 'sai1234',
+    email: 'sai1234@gmail.com',
+    password: 'sai1234',
+    role: 'officer',
+    department: 'Central Project Monitoring Directorate',
+    organization: 'Ministry of Statistics & Programme Implementation',
+    phone: '+91 98765 43211',
+    assignedProjects: ['PRJ-NHAI-001', 'PRJ-IR-002']
+  });
+
   const adminUser = await UserRepo.create({
     name: 'Dr. Rajesh Sharma',
     email: 'admin@infrawatch.gov.in',

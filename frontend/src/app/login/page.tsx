@@ -118,17 +118,71 @@ export default function LoginPage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 1-Click Quick Demo Sign-In
               </span>
-              <span className="text-[10px] text-blue-400 font-medium">For Evaluators</span>
+              <span className="text-[10px] text-blue-400 font-medium">All Roles Active</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
+              <button
+                type="button"
+                onClick={async () => {
+                  setEmail('poolasai23@lpu.in');
+                  setPassword('sai1234');
+                  setLoading(true);
+                  try {
+                    await login('poolasai23@lpu.in', 'sai1234');
+                    router.push('/');
+                  } catch (err: any) {
+                    setError(err.message || 'Login failed.');
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                className="col-span-2 flex items-center justify-between p-2.5 rounded-xl bg-gradient-to-r from-blue-950/60 via-indigo-950/50 to-purple-950/60 border border-blue-500/50 hover:border-blue-400 text-white transition-all text-left shadow-md group"
+              >
+                <div>
+                  <div className="flex items-center space-x-1.5">
+                    <span className="font-bold text-xs text-blue-300">Saiprasad</span>
+                    <span className="text-[9px] bg-blue-500/30 text-blue-200 px-1.5 py-0.2 rounded font-mono font-bold">Admin Privileges</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 font-mono mt-0.5">poolasai23@lpu.in • pass: sai1234</p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-blue-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  setEmail('sai1234@gmail.com');
+                  setPassword('sai1234');
+                  setLoading(true);
+                  try {
+                    await login('sai1234@gmail.com', 'sai1234');
+                    router.push('/');
+                  } catch (err: any) {
+                    setError(err.message || 'Login failed.');
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                className="col-span-2 flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-slate-600 text-white transition-all text-left"
+              >
+                <div>
+                  <div className="flex items-center space-x-1.5">
+                    <span className="font-bold text-xs text-slate-200">sai1234</span>
+                    <span className="text-[9px] bg-slate-700 text-slate-300 px-1.5 py-0.2 rounded font-mono">Officer</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 font-mono">sai1234@gmail.com • pass: sai1234</p>
+                </div>
+                <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => handleQuickLogin('admin')}
                 className="flex items-center justify-start p-2 rounded-lg bg-red-950/30 border border-red-800/40 hover:bg-red-900/40 text-red-300 transition-all text-left"
               >
                 <div>
-                  <p className="font-bold">Administrator</p>
+                  <p className="font-bold">MoSPI Director</p>
                   <p className="text-[10px] text-slate-400">Dr. Rajesh Sharma</p>
                 </div>
               </button>
