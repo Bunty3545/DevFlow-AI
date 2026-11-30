@@ -8,7 +8,7 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/overview', getFinancialOverview);
-router.post('/expenditures', authorizeRoles('admin', 'manager', 'agency'), addExpenditure);
+router.post('/expenditures', authorizeRoles('admin', 'manager', 'agency', 'officer'), addExpenditure);
 
 export default router;
 

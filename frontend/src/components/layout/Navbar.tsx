@@ -109,9 +109,10 @@ export default function Navbar() {
               {(['admin', 'officer', 'manager', 'agency'] as UserRole[]).map((r) => (
                 <button
                   key={r}
-                  onClick={() => {
-                    switchRoleForDemo(r);
+                  onClick={async () => {
                     setRoleMenuOpen(false);
+                    await switchRoleForDemo(r);
+                    window.location.reload();
                   }}
                   className={`flex w-full items-center justify-between px-3 py-2 text-xs rounded-lg transition-colors text-left ${
                     role === r

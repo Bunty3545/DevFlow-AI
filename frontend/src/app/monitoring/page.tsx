@@ -111,14 +111,18 @@ export default function MonitoringPage() {
   };
 
   const handleReview = async (updateId: string, status: 'Approved' | 'Rejected') => {
-    const remarks = prompt(`Enter review remarks for ${status.toLowerCase()} update:`);
-    if (remarks !== null) {
-      try {
-        await api.reviewProgressUpdate(updateId, { status, reviewRemarks: remarks });
-        loadDossier(selectedProjectId);
-      } catch (err: any) {
-        alert(err.message || 'Review failed');
-      }
+    let remarks = '';
+    try {
+      remarks = prompt(`Enter review remarks for ${status.toLowerCase()} update:`) || '';
+    } catch {}
+    if (!remarks) {
+      remarks = `Verified & ${status} by ${user?.name || 'Authorized Official'} on ${new Date().toLocaleDateString('en-IN')}`;
+    }
+    try {
+      await api.reviewProgressUpdate(updateId, { status, reviewRemarks: remarks });
+      loadDossier(selectedProjectId);
+    } catch (err: any) {
+      alert(err.message || 'Review failed');
     }
   };
 
@@ -512,7 +516,7 @@ export default function MonitoringPage() {
                         <div className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
                           <span>By {up.submittedBy} • {new Date(up.updateDate).toLocaleDateString()}</span>
 
-                          {(role === 'officer' || role === 'admin') && up.status === 'Pending Review' && (
+                          {(role === 'officer' || role === 'admin' || role === 'manager') && up.status === 'Pending Review' && (
                             <div className="flex items-center space-x-1.5">
                               <button
                                 onClick={() => handleReview(up._id, 'Approved')}

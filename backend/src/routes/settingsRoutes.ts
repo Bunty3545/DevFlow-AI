@@ -8,7 +8,7 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', getSettings);
-router.put('/', authorizeRoles('admin', 'officer'), updateSettings);
+router.put('/', authorizeRoles('admin', 'officer', 'manager', 'agency'), updateSettings);
 
 export default router;
 

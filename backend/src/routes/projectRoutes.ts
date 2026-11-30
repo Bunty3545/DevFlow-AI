@@ -16,8 +16,8 @@ router.use(authenticate);
 router.get('/', getProjects);
 router.get('/:id', getProjectById);
 router.post('/', authorizeRoles('admin', 'manager', 'officer', 'agency'), createProject);
-router.put('/:id', authorizeRoles('admin', 'manager', 'officer'), updateProject);
-router.delete('/:id', authorizeRoles('admin'), deleteProject);
+router.put('/:id', authorizeRoles('admin', 'manager', 'officer', 'agency'), updateProject);
+router.delete('/:id', authorizeRoles('admin', 'officer', 'manager'), deleteProject);
 
 export default router;
 

@@ -172,7 +172,7 @@ export default function ProjectsPage() {
         <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-gov-darkCard">
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">No projects match the selected criteria.</p>
           <button
-            onClick={() => { setSearch(''); setSectorFilter('All'); setRiskFilter('All'); setStatusFilter('All'); }}
+            onClick={() => { setSearch(''); setSectorFilter('All'); setRiskFilter('All'); setStatusFilter('All'); setStateFilter('All'); }}
             className="mt-3 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium"
           >
             Reset Filters
@@ -367,6 +367,15 @@ export default function ProjectsPage() {
                         <span>360 Dossier</span>
                         <ExternalLink className="h-3 w-3" />
                       </Link>
+                      {role === 'admin' && (
+                        <button
+                          onClick={() => handleDelete(p.projectId, p.name)}
+                          className="p-1 rounded-md hover:bg-red-100 dark:hover:bg-red-950 text-red-600 transition-colors"
+                          title="Delete Project (Admin Only)"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

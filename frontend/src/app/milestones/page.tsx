@@ -113,7 +113,7 @@ export default function MilestonesPage() {
             ))}
           </select>
 
-          {(role === 'admin' || role === 'manager') && (
+          {(role === 'admin' || role === 'manager' || role === 'officer') && (
             <button
               onClick={() => setModalOpen(true)}
               className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors"

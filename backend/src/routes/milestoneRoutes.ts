@@ -8,8 +8,8 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', getMilestones);
-router.post('/', authorizeRoles('admin', 'manager'), createMilestone);
-router.put('/:id', authorizeRoles('admin', 'manager', 'officer'), updateMilestone);
+router.post('/', authorizeRoles('admin', 'manager', 'officer', 'agency'), createMilestone);
+router.put('/:id', authorizeRoles('admin', 'manager', 'officer', 'agency'), updateMilestone);
 
 export default router;
 
