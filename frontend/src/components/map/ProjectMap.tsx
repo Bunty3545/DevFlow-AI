@@ -5,6 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getProjectImage } from '../../utils/projectImages';
 import { LINEAR_CORRIDORS, LinearCorridor } from '../../data/linearCorridors';
+import { SAMPLE_FIELD_SURVEYS } from '../../utils/exifVerifier';
 
 // Custom colored SVG pin markers for risk levels
 const createCustomIcon = (color: string) => {
@@ -30,6 +31,18 @@ const createWaypointIcon = (status: 'Completed' | 'In Progress' | 'Delayed') => 
   });
 };
 
+const createCameraIcon = (isSpoofed: boolean) => {
+  const bg = isSpoofed ? '#EF4444' : '#6366F1';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${bg}" width="28" height="28" stroke="#ffffff" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4" fill="#ffffff"/></svg>`;
+  return L.divIcon({
+    html: svg,
+    className: 'custom-camera-marker',
+    iconSize: [28, 28],
+    iconAnchor: [14, 28],
+    popupAnchor: [0, -28]
+  });
+};
+
 const icons: Record<string, L.DivIcon> = {
   Low: createCustomIcon('#10B981'),
   Medium: createCustomIcon('#F59E0B'),
@@ -44,6 +57,7 @@ interface ProjectMapProps {
   showCorridors?: boolean;
   showPins?: boolean;
   showWaypoints?: boolean;
+  showFieldPhotos?: boolean;
   mapLayer?: 'osm' | 'satellite';
 }
 
@@ -54,6 +68,7 @@ export default function ProjectMap({
   showCorridors = true,
   showPins = true,
   showWaypoints = true,
+  showFieldPhotos = true,
   mapLayer = 'osm'
 }: ProjectMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
@@ -63,6 +78,7 @@ export default function ProjectMap({
   const markersLayerGroupRef = useRef<L.LayerGroup | null>(null);
   const corridorsLayerGroupRef = useRef<L.LayerGroup | null>(null);
   const waypointsLayerGroupRef = useRef<L.LayerGroup | null>(null);
+  const photosLayerGroupRef = useRef<L.LayerGroup | null>(null);
 
   // 1. Initialize Leaflet Map
   useEffect(() => {
@@ -98,6 +114,7 @@ export default function ProjectMap({
       markersLayerGroupRef.current = L.layerGroup().addTo(map);
       corridorsLayerGroupRef.current = L.layerGroup().addTo(map);
       waypointsLayerGroupRef.current = L.layerGroup().addTo(map);
+      photosLayerGroupRef.current = L.layerGroup().addTo(map);
 
       leafletMapRef.current = map;
     }
@@ -189,7 +206,7 @@ export default function ProjectMap({
     LINEAR_CORRIDORS.forEach((corridor) => {
       const isSelected = selectedCorridorId === corridor.corridorId || selectedCorridorId === corridor.projectId;
 
-      // 1. Outer Glow / Contrast Halo Polyline
+      // Outer Halo
       const haloPolyline = L.polyline(corridor.coordinates, {
         color: isSelected ? '#38BDF8' : '#FFFFFF',
         weight: isSelected ? 9 : 7,
@@ -199,7 +216,7 @@ export default function ProjectMap({
       });
       corridorsGroup.addLayer(haloPolyline);
 
-      // 2. Core Colored Alignment Polyline
+      // Core Polyline
       const corePolyline = L.polyline(corridor.coordinates, {
         color: corridor.color,
         weight: isSelected ? 6 : 4.5,
@@ -209,7 +226,6 @@ export default function ProjectMap({
         lineJoin: 'round'
       });
 
-      // Corridor Popup Content
       const percentComplete = Math.round((corridor.completedLengthKm / corridor.totalLengthKm) * 100);
       const popupContent = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; width: 280px; color: #0f172a; padding: 2px;">
@@ -240,7 +256,6 @@ export default function ProjectMap({
               <span style="font-family: monospace; color: #10b981; font-weight: bold;">${corridor.completedLengthKm} km (${percentComplete}%)</span>
             </div>
             
-            <!-- Progress Bar -->
             <div style="background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden; margin-top: 4px;">
               <div style="background: ${corridor.color}; width: ${percentComplete}%; height: 100%;"></div>
             </div>
@@ -260,7 +275,6 @@ export default function ProjectMap({
 
       corePolyline.bindPopup(popupContent);
 
-      // Click event on corridor
       corePolyline.on('click', () => {
         if (onSelectCorridor) {
           onSelectCorridor(corridor);
@@ -269,7 +283,7 @@ export default function ProjectMap({
 
       corridorsGroup.addLayer(corePolyline);
 
-      // 3. Render Waypoint Markers if enabled
+      // Waypoints
       if (showWaypoints && corridor.waypoints) {
         corridor.waypoints.forEach((wp) => {
           const wpMarker = L.marker([wp.latitude, wp.longitude], {
@@ -295,7 +309,57 @@ export default function ProjectMap({
     });
   }, [showCorridors, showWaypoints, selectedCorridorId, onSelectCorridor]);
 
-  // 5. Fly to selected corridor when selectedCorridorId changes
+  // 5. Render Geo-Verified Field Photos & Drone Surveys
+  useEffect(() => {
+    const photosGroup = photosLayerGroupRef.current;
+    const map = leafletMapRef.current;
+    if (!photosGroup || !map) return;
+
+    photosGroup.clearLayers();
+
+    if (!showFieldPhotos) return;
+
+    SAMPLE_FIELD_SURVEYS.forEach((survey) => {
+      const marker = L.marker([survey.latitude, survey.longitude], {
+        icon: createCameraIcon(survey.isSpoofed)
+      });
+
+      const popupContent = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; width: 260px; color: #0f172a; padding: 2px;">
+          <div style="position: relative; height: 130px; border-radius: 8px; overflow: hidden; margin-bottom: 6px; background: #0f172a;">
+            <img src="${survey.imageUrl}" alt="${survey.title}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.src='https://images.unsplash.com/photo-1545459720-aac8509eb02c?auto=format&fit=crop&w=800&q=80'" />
+            <div style="position: absolute; top: 6px; right: 6px; background: ${
+              survey.isSpoofed ? '#ef4444' : '#10b981'
+            }; color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: bold;">
+              ${survey.isSpoofed ? '🚨 FRAUD ALERT' : '✅ GEO-VERIFIED'}
+            </div>
+            <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(15,23,42,0.85); color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: bold; backdrop-filter: blur(4px);">
+              🚁 ${survey.sourceType}
+            </div>
+          </div>
+
+          <h4 style="font-weight: bold; font-size: 11px; margin: 0 0 4px 0; color: #0f172a; line-height: 1.3;">${survey.title}</h4>
+          
+          <div style="background: #f8fafc; border-radius: 6px; padding: 6px 8px; margin: 6px 0; border: 1px solid #e2e8f0; font-size: 10px; line-height: 1.6;">
+            <div><strong>Project:</strong> ${survey.projectName}</div>
+            <div><strong>Geotag:</strong> <span style="font-family: monospace;">${survey.latitude.toFixed(4)}°N, ${survey.longitude.toFixed(4)}°E</span></div>
+            <div><strong>Device:</strong> ${survey.device}</div>
+            <div><strong>Captured:</strong> ${new Date(survey.timestamp).toLocaleDateString('en-IN')}</div>
+            ${survey.notes ? `<div style="color: #64748b; font-size: 9px; margin-top: 2px;">${survey.notes}</div>` : ''}
+          </div>
+
+          <a href="/monitoring" style="display: block; text-align: center; background: #0f172a; color: #ffffff; text-decoration: none; padding: 5px; border-radius: 6px; font-weight: 600; font-size: 10px;">
+            Audit in Monitoring Portal &rarr;
+          </a>
+        </div>
+      `;
+
+      marker.bindPopup(popupContent);
+      photosGroup.addLayer(marker);
+    });
+  }, [showFieldPhotos]);
+
+  // 6. Fly to selected corridor when selectedCorridorId changes
   useEffect(() => {
     const map = leafletMapRef.current;
     if (!map || !selectedCorridorId) return;

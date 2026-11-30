@@ -84,6 +84,7 @@ export const api = {
   getMonitoringDossier: (projectId: string) => fetchApi(`/monitoring/${projectId}`),
   submitProgressUpdate: (projectId: string, data: any) => fetchApi(`/monitoring/${projectId}/updates`, { method: 'POST', body: JSON.stringify(data) }),
   reviewProgressUpdate: (updateId: string, data: any) => fetchApi(`/monitoring/updates/${updateId}/review`, { method: 'PUT', body: JSON.stringify(data) }),
+  verifyPhotoGeotag: (projectId: string, data: any) => fetchApi(`/monitoring/${projectId}/verify-photo`, { method: 'POST', body: JSON.stringify(data) }),
 
   // Analytics
   getDashboardAnalytics: () => fetchApi('/analytics/dashboard'),

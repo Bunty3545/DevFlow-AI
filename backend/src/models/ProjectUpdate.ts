@@ -2,6 +2,21 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export type UpdateStatus = 'Pending Review' | 'Approved' | 'Rejected';
 
+export interface IGeoVerifiedPhoto {
+  url: string;
+  caption?: string;
+  uploadedAt: Date;
+  capturedAt?: Date;
+  latitude?: number;
+  longitude?: number;
+  altitude?: number;
+  device?: string;
+  distanceFromProjectKm?: number;
+  verificationStatus: 'Verified' | 'Mismatch' | 'No_GPS' | 'Spoofed';
+  sha256Hash?: string;
+  sourceType?: string;
+}
+
 export interface IProjectUpdate extends Document {
   projectId: string;
   updateDate: Date;
@@ -16,6 +31,7 @@ export interface IProjectUpdate extends Document {
   reviewedBy?: string;
   reviewRemarks?: string;
   sitePhotos?: string[];
+  verifiedPhotos?: IGeoVerifiedPhoto[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -39,7 +55,27 @@ const ProjectUpdateSchema = new Schema<IProjectUpdate>(
     },
     reviewedBy: { type: String },
     reviewRemarks: { type: String },
-    sitePhotos: [{ type: String }]
+    sitePhotos: [{ type: String }],
+    verifiedPhotos: [
+      {
+        url: { type: String, required: true },
+        caption: { type: String },
+        uploadedAt: { type: Date, default: Date.now },
+        capturedAt: { type: Date },
+        latitude: { type: Number },
+        longitude: { type: Number },
+        altitude: { type: Number },
+        device: { type: String },
+        distanceFromProjectKm: { type: Number },
+        verificationStatus: {
+          type: String,
+          enum: ['Verified', 'Mismatch', 'No_GPS', 'Spoofed'],
+          default: 'Verified'
+        },
+        sha256Hash: { type: String },
+        sourceType: { type: String }
+      }
+    ]
   },
   { timestamps: true }
 );

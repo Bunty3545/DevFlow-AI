@@ -21,7 +21,8 @@ import {
   AlertTriangle,
   Compass,
   Train,
-  Milestone
+  Milestone,
+  Camera
 } from 'lucide-react';
 import { getProjectImage } from '../../utils/projectImages';
 import CreateProjectModal from '../../components/projects/CreateProjectModal';
@@ -52,6 +53,7 @@ export default function GisMapPage() {
   const [showCorridors, setShowCorridors] = useState<boolean>(true);
   const [showPins, setShowPins] = useState<boolean>(true);
   const [showWaypoints, setShowWaypoints] = useState<boolean>(true);
+  const [showFieldPhotos, setShowFieldPhotos] = useState<boolean>(true);
   const [mapLayer, setMapLayer] = useState<'osm' | 'satellite'>('osm');
   const [corridorTypeFilter, setCorridorTypeFilter] = useState<string>('All');
 
@@ -177,6 +179,18 @@ export default function GisMapPage() {
             <Milestone className="h-3.5 w-3.5" />
             <span>Chainage Waypoints</span>
           </button>
+
+          <button
+            onClick={() => setShowFieldPhotos(!showFieldPhotos)}
+            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg font-bold border transition-all ${
+              showFieldPhotos
+                ? 'bg-purple-50 border-purple-300 text-purple-700 dark:bg-purple-950 dark:border-purple-700 dark:text-purple-300'
+                : 'border-slate-200 dark:border-slate-800 text-slate-400'
+            }`}
+          >
+            <Camera className="h-3.5 w-3.5" />
+            <span>Field Photos & Drones</span>
+          </button>
         </div>
 
         {/* Base Tile Layer Switcher: OSM vs High-Resolution Satellite */}
@@ -255,6 +269,7 @@ export default function GisMapPage() {
             showCorridors={showCorridors}
             showPins={showPins}
             showWaypoints={showWaypoints}
+            showFieldPhotos={showFieldPhotos}
             mapLayer={mapLayer}
           />
         )}

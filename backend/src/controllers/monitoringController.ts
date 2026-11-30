@@ -56,7 +56,8 @@ export const submitProgressUpdate = async (req: AuthRequest, res: Response): Pro
       workCompletedSummary,
       challengesFaced,
       nextMonthPlan,
-      sitePhotos
+      sitePhotos,
+      verifiedPhotos
     } = req.body;
 
     const project = await ProjectRepo.findOne({ projectId: projectId.toUpperCase() });
@@ -75,7 +76,8 @@ export const submitProgressUpdate = async (req: AuthRequest, res: Response): Pro
       challengesFaced: challengesFaced || '',
       nextMonthPlan: nextMonthPlan || '',
       status: req.user?.role === 'admin' ? 'Approved' : 'Pending Review',
-      sitePhotos: sitePhotos || []
+      sitePhotos: sitePhotos || [],
+      verifiedPhotos: verifiedPhotos || []
     });
 
     if (req.user?.role === 'admin' || req.user?.role === 'manager') {
@@ -159,6 +161,67 @@ export const reviewProgressUpdate = async (req: AuthRequest, res: Response): Pro
       success: true,
       message: `Progress update ${status.toLowerCase()} successfully.`,
       data: update
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const verifyPhotoGeotag = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { projectId } = req.params;
+    const { latitude, longitude, timestamp, device } = req.body;
+
+    const project = await ProjectRepo.findOne({ projectId: projectId.toUpperCase() });
+    if (!project) {
+      res.status(404).json({ success: false, message: 'Project not found.' });
+      return;
+    }
+
+    if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
+      res.status(200).json({
+        success: true,
+        verification: {
+          status: 'NO_GPS',
+          isWithinPerimeter: false,
+          distanceKm: -1,
+          projectLat: project.latitude,
+          projectLng: project.longitude,
+          summary: 'No GPS geotag found in metadata. Image unverified for physical presence.'
+        }
+      });
+      return;
+    }
+
+    const R = 6371;
+    const dLat = ((project.latitude - latitude) * Math.PI) / 180;
+    const dLon = ((project.longitude - longitude) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((latitude * Math.PI) / 180) *
+        Math.cos((project.latitude * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const distanceKm = Number((R * c).toFixed(2));
+
+    const maxAllowedKm = 20.0;
+    const isWithinPerimeter = distanceKm <= maxAllowedKm;
+
+    res.status(200).json({
+      success: true,
+      verification: {
+        status: isWithinPerimeter ? 'VERIFIED' : 'GEO_MISMATCH',
+        isWithinPerimeter,
+        distanceKm,
+        projectLat: project.latitude,
+        projectLng: project.longitude,
+        photoLat: latitude,
+        photoLng: longitude,
+        summary: isWithinPerimeter
+          ? `Verified genuine on-site telemetry: ${distanceKm} km from registered project center.`
+          : `FRAUD ALERT: Photo coordinates deviate by ${distanceKm} km from project site!`
+      }
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
