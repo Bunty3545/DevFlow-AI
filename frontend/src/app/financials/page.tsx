@@ -177,6 +177,7 @@ export default function FinancialAnalyticsPage() {
                 <PieChart>
                   <Pie
                     data={componentBreakdown}
+                    nameKey="name"
                     innerRadius={50}
                     outerRadius={80}
                     paddingAngle={4}
@@ -194,7 +195,9 @@ export default function FinancialAnalyticsPage() {
                       fontSize: '11px',
                       color: '#fff'
                     }}
-                    formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')} Cr`, '']}
+                    itemStyle={{ color: '#fff' }}
+                    labelStyle={{ color: '#94A3B8', fontWeight: 600 }}
+                    formatter={(val: any, name: string) => [`₹${Number(val).toLocaleString('en-IN')} Cr`, name]}
                   />
                 </PieChart>
               </ResponsiveContainer>

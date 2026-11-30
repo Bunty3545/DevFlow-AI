@@ -36,7 +36,8 @@ import {
   Cell,
   LineChart,
   Line,
-  CartesianGrid
+  CartesianGrid,
+  Sector
 } from 'recharts';
 
 export default function DashboardPage() {
@@ -44,6 +45,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [activeRiskIndex, setActiveRiskIndex] = useState<number | null>(null);
 
   useEffect(() => {
     loadDashboard();
@@ -89,6 +91,56 @@ export default function DashboardPage() {
   }
 
   const { summary, sectorAnalytics, riskDistribution, statusDistribution, expenditureTrends, recentActivities, criticalAlerts } = data;
+  const totalRiskProjects = (riskDistribution || []).reduce((acc: number, item: any) => acc + (item.value || 0), 0) || 1;
+
+  const renderActiveShape = (props: any) => {
+    const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+    return (
+      <g>
+        <Sector
+          cx={cx}
+          cy={cy}
+          innerRadius={innerRadius - 2}
+          outerRadius={outerRadius + 5}
+          startAngle={startAngle}
+          endAngle={endAngle}
+          fill={fill}
+          stroke="#38BDF8"
+          strokeWidth={1.5}
+        />
+      </g>
+    );
+  };
+
+  const CustomRiskTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const item = payload[0].payload;
+      if (!item) return null;
+      const count = Number(item.value ?? 0);
+      const pct = Math.round((count / (totalRiskProjects || 1)) * 100);
+      return (
+        <div className="bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md border border-slate-700/80 px-3 py-2 rounded-xl shadow-2xl text-white text-[11px] pointer-events-none z-50">
+          <div className="flex items-center space-x-2 mb-1.5">
+            <span
+              className="h-2.5 w-2.5 rounded-full shrink-0 ring-2 ring-white/20"
+              style={{ backgroundColor: item.color }}
+            />
+            <span className="font-bold text-slate-100">{item.name}</span>
+          </div>
+          <div className="flex items-center space-x-3 text-[10px] text-slate-300">
+            <span>
+              Projects: <strong className="font-mono text-emerald-400 font-semibold">{count}</strong>
+            </span>
+            <span className="text-slate-500">•</span>
+            <span>
+              Share: <strong className="font-mono text-blue-400 font-semibold">{pct}%</strong>
+            </span>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
 
   const kpis = [
     {
@@ -274,7 +326,9 @@ export default function DashboardPage() {
                     fontSize: '11px',
                     color: '#fff'
                   }}
-                  formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')} Cr`, '']}
+                  itemStyle={{ color: '#fff' }}
+                  labelStyle={{ color: '#94A3B8', fontWeight: 600 }}
+                  formatter={(val: any, name: string) => [`₹${Number(val).toLocaleString('en-IN')} Cr`, name]}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
                 <Bar dataKey="approvedCost" name="Approved Budget" fill="#2563EB" radius={[4, 4, 0, 0]} />
@@ -302,26 +356,28 @@ export default function DashboardPage() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
+                  <Tooltip content={<CustomRiskTooltip />} />
                   <Pie
                     data={riskDistribution}
+                    nameKey="name"
+                    dataKey="value"
                     innerRadius={55}
                     outerRadius={80}
                     paddingAngle={4}
-                    dataKey="value"
+                    activeIndex={activeRiskIndex !== null ? activeRiskIndex : undefined}
+                    activeShape={renderActiveShape}
+                    onMouseEnter={(_, index) => setActiveRiskIndex(index)}
+                    onMouseLeave={() => setActiveRiskIndex(null)}
+                    isAnimationActive={false}
                   >
                     {riskDistribution.map((entry: any, index: number) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={entry.color}
+                        className="cursor-pointer transition-all duration-150"
+                      />
                     ))}
                   </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0F172A',
-                      borderColor: '#334155',
-                      borderRadius: '8px',
-                      fontSize: '11px',
-                      color: '#fff'
-                    }}
-                  />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -329,10 +385,19 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
             {riskDistribution.map((r: any, idx: number) => (
-              <div key={idx} className="flex items-center space-x-2">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: r.color }}></span>
-                <span className="text-slate-600 dark:text-slate-300 text-[11px]">
-                  {r.name}: <strong className="text-slate-900 dark:text-white">{r.value}</strong>
+              <div
+                key={idx}
+                onMouseEnter={() => setActiveRiskIndex(idx)}
+                onMouseLeave={() => setActiveRiskIndex(null)}
+                className={`flex items-center space-x-2 px-1.5 py-1 rounded-lg transition-all cursor-pointer ${
+                  activeRiskIndex === idx
+                    ? 'bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-300 dark:ring-slate-700'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                }`}
+              >
+                <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: r.color }}></span>
+                <span className="text-slate-600 dark:text-slate-300 text-[11px] truncate">
+                  {r.name}: <strong className="text-slate-900 dark:text-white font-mono">{r.value}</strong>
                 </span>
               </div>
             ))}
@@ -372,7 +437,9 @@ export default function DashboardPage() {
                     fontSize: '11px',
                     color: '#fff'
                   }}
-                  formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')} Cr`, '']}
+                  itemStyle={{ color: '#fff' }}
+                  labelStyle={{ color: '#94A3B8', fontWeight: 600 }}
+                  formatter={(val: any, name: string) => [`₹${Number(val).toLocaleString('en-IN')} Cr`, name]}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
                 <Line type="monotone" dataKey="planned" name="Planned Outlay" stroke="#94A3B8" strokeWidth={2} strokeDasharray="5 5" />
