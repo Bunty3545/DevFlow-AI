@@ -1,6 +1,7 @@
 import { Response } from 'express';
-import { ProjectRepo, IssueRepo, ActivityLogRepo } from '../models/store';
+import { ProjectRepo, IssueRepo, ActivityLogRepo, MilestoneRepo } from '../models/store';
 import { AuthRequest } from '../middleware/auth';
+import { runMonteCarloSimulation } from '../services/monteCarloEngine';
 
 export const getDashboardAnalytics = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -121,3 +122,35 @@ export const getDashboardAnalytics = async (req: AuthRequest, res: Response): Pr
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+export const getMonteCarloSimulation = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { projectId } = req.params;
+    const iterations = parseInt(req.query.iterations as string, 10) || 1500;
+
+    let project = await ProjectRepo.findOne({ projectId });
+    if (!project) {
+      project = await ProjectRepo.findOne({ _id: projectId });
+    }
+
+    if (!project) {
+      res.status(404).json({ success: false, message: `Project with ID ${projectId} not found` });
+      return;
+    }
+
+    const [milestones, issues] = await Promise.all([
+      MilestoneRepo.find({ projectId: project.projectId }),
+      IssueRepo.find({ projectId: project.projectId })
+    ]);
+
+    const result = runMonteCarloSimulation(project, milestones, issues, iterations);
+
+    res.status(200).json({
+      success: true,
+      data: result
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+

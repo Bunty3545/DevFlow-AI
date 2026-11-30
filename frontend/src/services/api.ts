@@ -87,6 +87,8 @@ export const api = {
 
   // Analytics
   getDashboardAnalytics: () => fetchApi('/analytics/dashboard'),
+  getMonteCarloSimulation: (projectId: string, iterations: number = 1500) =>
+    fetchApi(`/analytics/monte-carlo/${projectId}?iterations=${iterations}`),
 
   // AI Assistant
   getAiStatus: () => fetchApi('/ai/status'),
