@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { useToast } from '../../components/ui/Toast';
 import {
   User,
   Shield,
@@ -16,6 +17,7 @@ import {
 
 export default function ProfilePage() {
   const { user, updateLocalUser } = useAuth();
+  const toast = useToast();
   const [name, setName] = useState(user?.name || '');
   const [department, setDepartment] = useState(user?.department || '');
   const [organization, setOrganization] = useState(user?.organization || '');
@@ -49,9 +51,10 @@ export default function ProfilePage() {
       }
       setSaved(true);
       setNewPassword('');
+      toast.success('Official profile updated successfully.');
       setTimeout(() => setSaved(false), 3000);
     } catch (err: any) {
-      alert(err.message || 'Failed to update profile');
+      toast.error(err.message || 'Failed to update profile');
     } finally {
       setLoading(false);
     }

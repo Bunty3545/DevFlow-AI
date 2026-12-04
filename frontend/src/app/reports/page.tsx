@@ -16,10 +16,15 @@ import {
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { useToast } from '../../components/ui/Toast';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { ErrorState } from '../../components/ui/ErrorState';
 
 export default function ReportsPage() {
+  const toast = useToast();
   const [reportData, setReportData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [downloadingType, setDownloadingType] = useState<'excel' | 'csv' | null>(null);
 
@@ -32,7 +37,7 @@ export default function ReportsPage() {
         await api.downloadCsv();
       }
     } catch (err: any) {
-      alert(err.message || `Failed to export ${type.toUpperCase()} report`);
+      toast.error(err.message || `Failed to export ${type.toUpperCase()} report`);
     } finally {
       setDownloadingType(null);
     }
@@ -45,10 +50,13 @@ export default function ReportsPage() {
   const fetchReportData = async () => {
     try {
       setLoading(true);
+      setError('');
       const res = await api.getComprehensiveReport();
       if (res.success) {
         setReportData(res);
       }
+    } catch (err: any) {
+      setError(err.message || 'Failed to load comprehensive dossier.');
     } finally {
       setLoading(false);
     }
@@ -119,7 +127,7 @@ export default function ReportsPage() {
       doc.save(`DevFlow_Project_Report_${new Date().toISOString().split('T')[0]}.pdf`);
     } catch (e) {
       console.error(e);
-      alert('Error generating PDF report');
+      toast.error('Failed to generate PDF report');
     } finally {
       setGeneratingPdf(false);
     }
@@ -127,10 +135,15 @@ export default function ReportsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-96 w-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+      <div className="space-y-6 max-w-4xl mx-auto">
+        <Skeleton className="h-12 w-72" />
+        <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     );
+  }
+
+  if (error || !reportData) {
+    return <ErrorState message={error || 'Unable to load report data.'} onRetry={fetchReportData} />;
   }
 
   const { summary, criticalProjectsSummary } = reportData;

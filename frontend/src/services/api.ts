@@ -141,9 +141,14 @@ export const api = {
     tokenBudgetLimit?: number;
   }) => fetchApi('/settings', { method: 'PUT', body: JSON.stringify(data) }),
 
-  // Users
+  // Users (Admin)
   getUsers: () => fetchApi('/users'),
+  createUser: (data: any) => fetchApi('/users', { method: 'POST', body: JSON.stringify(data) }),
   updateUserRole: (userId: string, data: any) => fetchApi(`/users/${userId}`, { method: 'PUT', body: JSON.stringify(data) }),
-  deleteUser: (userId: string) => fetchApi(`/users/${userId}`, { method: 'DELETE' })
+  deleteUser: (userId: string) => fetchApi(`/users/${userId}`, { method: 'DELETE' }),
+
+  // Health & Operational Telemetry
+  getHealth: () => fetchApi('/health'),
+  getTelemetry: () => fetchApi('/telemetry')
 };
 

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../components/ui/Toast';
 import {
   AlertTriangle,
   Plus,
@@ -20,6 +21,7 @@ import {
 
 export default function IssuesPage() {
   const { user, role } = useAuth();
+  const toast = useToast();
   const [issues, setIssues] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,22 +95,24 @@ export default function IssuesPage() {
     e.preventDefault();
     try {
       await api.createIssue(form);
+      toast.success('Issue logged and added to tracking board.');
       setModalOpen(false);
       fetchIssues();
     } catch (err: any) {
-      alert(err.message || 'Failed to raise issue');
+      toast.error(err.message || 'Failed to raise issue');
     }
   };
 
   const handleStatusChange = async (issueId: string, newStatus: string) => {
     try {
       await api.updateIssue(issueId, { status: newStatus });
+      toast.success(`Issue ${issueId} status updated to ${newStatus}.`);
       fetchIssues();
       if (selectedIssue && selectedIssue.issueId === issueId) {
         setSelectedIssue({ ...selectedIssue, status: newStatus });
       }
     } catch (err: any) {
-      alert(err.message || 'Failed to update status');
+      toast.error(err.message || 'Failed to update status');
     }
   };
 
@@ -118,6 +122,7 @@ export default function IssuesPage() {
     try {
       await api.updateIssue(selectedIssue.issueId, { newComment: commentText });
       setCommentText('');
+      toast.success('Comment posted to issue activity log.');
       const updated = await api.getIssues({ projectId: selectedIssue.projectId });
       if (updated.success) {
         const rawList = updated.data || [];
@@ -127,7 +132,7 @@ export default function IssuesPage() {
       }
       fetchIssues();
     } catch (err: any) {
-      alert(err.message || 'Failed to post note');
+      toast.error(err.message || 'Failed to post note');
     }
   };
 

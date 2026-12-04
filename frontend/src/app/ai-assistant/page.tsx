@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { api } from '../../services/api';
+import { useToast } from '../../components/ui/Toast';
 import {
   Sparkles,
   Send,
@@ -259,6 +260,7 @@ DevFlow AI applies standard MoSPI quantitative evaluation formulas:
 }
 
 export default function AiAssistantPage() {
+  const toast = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: '1',
@@ -388,7 +390,7 @@ You can:
 
   const processImageFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image or screenshot file.');
+      toast.error('Please select a valid image or screenshot file.');
       return;
     }
     const reader = new FileReader();
@@ -450,7 +452,7 @@ You can:
 
   const handleCaptureScreen = async () => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      alert('Screen capture is not supported in this browser. You can upload a screenshot or press Ctrl+V to paste one.');
+      toast.info('Screen capture is unavailable in this browser. Upload an image or paste with Ctrl+V.');
       return;
     }
     try {
@@ -493,7 +495,7 @@ You can:
       stream.getTracks().forEach(track => track.stop());
     } catch (err: any) {
       if (err?.name !== 'AbortError' && err?.name !== 'NotAllowedError') {
-        alert(err?.message || 'Unable to capture screen.');
+        toast.error(err?.message || 'Unable to capture screen.');
       }
     }
   };

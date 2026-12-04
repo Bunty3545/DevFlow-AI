@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../components/ui/Toast';
 import {
   Eye,
   CheckCircle2,
@@ -53,6 +54,7 @@ import {
 
 export default function MonitoringPortalPage() {
   const { user, role } = useAuth();
+  const toast = useToast();
   const [projects, setProjects] = useState<any[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [dossier, setDossier] = useState<any>(null);
@@ -197,10 +199,7 @@ export default function MonitoringPortalPage() {
     if (!selectedProjectId) return;
 
     if (geoResult && geoResult.status === 'GEO_MISMATCH') {
-      const proceed = confirm(
-        '⚠️ WARNING: The attached field photograph failed Anti-Fraud Geoverification (coordinates mismatch registered project site). Are you sure you want to flag and submit this report for official CVC audit?'
-      );
-      if (!proceed) return;
+      toast.info('Submitting flagged field photo with geofence mismatch alert for audit review.');
     }
 
     setSubmitting(true);
@@ -231,32 +230,27 @@ export default function MonitoringPortalPage() {
         verifiedPhotos
       });
 
-      alert('Monthly progress update with verified field photo submitted successfully!');
+      toast.success('Monthly progress update submitted to verification queue.');
       setWorkCompletedSummary('');
       setChallengesFaced('');
       setNextMonthPlan('');
       setPeriodExpenditure(0);
       loadDossier(selectedProjectId);
     } catch (err: any) {
-      alert(err.message || 'Failed to submit update');
+      toast.error(err.message || 'Failed to submit update');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleReview = async (updateId: string, status: 'Approved' | 'Rejected') => {
-    let remarks = '';
-    try {
-      remarks = prompt(`Enter review remarks for ${status.toLowerCase()} update:`) || '';
-    } catch {}
-    if (!remarks) {
-      remarks = `Verified & ${status} by ${user?.name || 'Authorized Official'} on ${new Date().toLocaleDateString('en-IN')}`;
-    }
+    const remarks = `Verified & ${status} by ${user?.name || 'Authorized Official'} on ${new Date().toLocaleDateString('en-IN')}`;
     try {
       await api.reviewProgressUpdate(updateId, { status, reviewRemarks: remarks });
+      toast.success(`Progress update ${status.toLowerCase()}.`);
       loadDossier(selectedProjectId);
     } catch (err: any) {
-      alert(err.message || 'Review failed');
+      toast.error(err.message || 'Review failed');
     }
   };
 

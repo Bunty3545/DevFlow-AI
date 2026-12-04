@@ -9,22 +9,27 @@ const config: Config = {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Inter', 'Segoe UI', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Plus Jakarta Sans', 'Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Cascadia Code', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
       colors: {
         gov: {
-          navy: '#0A192F',
-          dark: '#0D2137',
+          navy: '#0B1324',
+          dark: '#0F172A',
           blue: '#1E3A8A',
           accent: '#2563EB',
-          light: '#F8FAFC',
-          border: '#E2E8F0',
+          light: '#F7F8FA',
+          border: '#E5E9F0',
           darkBorder: '#1E293B',
-          darkCard: '#111E38',
-          darkBg: '#091122'
-        }
-      }
+          darkCard: '#0F172A',
+          darkBg: '#080D1A',
+        },
+      },
     },
   },
   plugins: [],
 };
-export default config;
 
+export default config;

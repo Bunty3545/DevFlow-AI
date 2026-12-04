@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../components/ui/Toast';
 import {
   Milestone,
   CheckCircle2,
@@ -18,6 +19,7 @@ import {
 
 export default function MilestonesPage() {
   const { role } = useAuth();
+  const toast = useToast();
   const [milestones, setMilestones] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('All');
@@ -65,19 +67,21 @@ export default function MilestonesPage() {
     e.preventDefault();
     try {
       await api.createMilestone(form);
+      toast.success('Milestone added to project critical path.');
       setModalOpen(false);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to create milestone');
+      toast.error(err.message || 'Failed to create milestone');
     }
   };
 
   const handleUpdateStatus = async (id: string, status: string, progressPercentage: number) => {
     try {
       await api.updateMilestone(id, { status, progressPercentage });
+      toast.success('Milestone progress updated.');
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to update milestone');
+      toast.error(err.message || 'Failed to update milestone');
     }
   };
 

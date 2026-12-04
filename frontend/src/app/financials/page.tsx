@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../components/ui/Toast';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import {
   IndianRupee,
   TrendingUp,
@@ -30,6 +32,7 @@ import {
 
 export default function FinancialAnalyticsPage() {
   const { role } = useAuth();
+  const toast = useToast();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -76,21 +79,18 @@ export default function FinancialAnalyticsPage() {
     e.preventDefault();
     try {
       await api.addExpenditure(form);
+      toast.success('Expenditure voucher recorded successfully.');
       setModalOpen(false);
       fetchFinancials();
     } catch (err: any) {
-      alert(err.message || 'Failed to add expenditure record');
+      toast.error(err.message || 'Failed to add expenditure record');
     }
   };
 
   const COLORS = ['#2563EB', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899'];
 
   if (loading) {
-    return (
-      <div className="flex h-96 w-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
-      </div>
-    );
+    return <TableSkeleton rows={6} cols={6} />;
   }
 
   const { summary, componentBreakdown, recentExpenditures, projectFinancials } = data;

@@ -53,32 +53,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const res = await api.login({ email, password });
-      if (res.success && res.token) {
-        localStorage.setItem('infrawatch_token', res.token);
-        localStorage.setItem('infrawatch_user', JSON.stringify(res.user));
-        setToken(res.token);
-        setUser(res.user);
-      }
-    } finally {
-      setIsLoading(false);
+    const res = await api.login({ email, password });
+    if (res.success && res.token) {
+      localStorage.setItem('infrawatch_token', res.token);
+      localStorage.setItem('infrawatch_user', JSON.stringify(res.user));
+      setToken(res.token);
+      setUser(res.user);
     }
   };
 
   const register = async (data: any) => {
-    setIsLoading(true);
-    try {
-      const res = await api.register(data);
-      if (res.success && res.token) {
-        localStorage.setItem('infrawatch_token', res.token);
-        localStorage.setItem('infrawatch_user', JSON.stringify(res.user));
-        setToken(res.token);
-        setUser(res.user);
-      }
-    } finally {
-      setIsLoading(false);
+    const res = await api.register(data);
+    if (res.success && res.token) {
+      localStorage.setItem('infrawatch_token', res.token);
+      localStorage.setItem('infrawatch_user', JSON.stringify(res.user));
+      setToken(res.token);
+      setUser(res.user);
     }
   };
 
