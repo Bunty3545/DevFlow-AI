@@ -95,6 +95,22 @@ export const getDashboardAnalytics = async (req: AuthRequest, res: Response): Pr
         }))
     ];
 
+    const predictiveInsights = [...projects]
+      .sort((a, b) => (b.riskScore || 0) - (a.riskScore || 0))
+      .slice(0, 4)
+      .map(p => ({
+        projectId: p.projectId,
+        name: p.name,
+        sector: p.sector,
+        riskLevel: p.riskLevel,
+        riskScore: p.riskScore,
+        cpi: p.cpi,
+        spi: p.spi,
+        projectedDelayMonths: p.projectedDelayMonths,
+        projectedCostOverrun: p.projectedCostOverrun,
+        summary: p.aiRiskSummary || `CPI ${p.cpi}, SPI ${p.spi} with ${p.projectedDelayMonths} mo projected delay.`
+      }));
+
     res.status(200).json({
       success: true,
       summary: {
@@ -109,14 +125,17 @@ export const getDashboardAnalytics = async (req: AuthRequest, res: Response): Pr
         totalCostOverrun,
         avgPhysicalProgress,
         avgPlannedProgress,
-        budgetUtilizationRate: Number(((totalExpenditure / totalApprovedBudget) * 100).toFixed(1))
+        budgetUtilizationRate: totalApprovedBudget > 0
+          ? Number(((totalExpenditure / totalApprovedBudget) * 100).toFixed(1))
+          : 0
       },
       sectorAnalytics,
       riskDistribution,
       statusDistribution,
       expenditureTrends,
       recentActivities,
-      criticalAlerts
+      criticalAlerts,
+      predictiveInsights
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });

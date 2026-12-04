@@ -2,30 +2,34 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { systemSettings, persistSystemSettings } from '../config/memoryStore';
 import { ActivityLogRepo } from '../models/store';
+import { logger } from '../utils/logger';
 
 const maskApiKey = (key: string): string => {
-  if (!key || key.trim().length < 8) return '';
-  return `${key.slice(0, 6)}...${key.slice(-4)}`;
+  if (!key || key.trim().length < 10) return '';
+  return `${key.slice(0, 4)}••••${key.slice(-4)}`;
 };
 
 export const getSettings = async (req: AuthRequest, res: Response): Promise<void> => {
+  const isAdmin = req.user?.role === 'admin';
+  const hasKey = Boolean(systemSettings.geminiApiKey && systemSettings.geminiApiKey.trim().length > 10);
+
   res.status(200).json({
     success: true,
     data: {
-      hasGeminiApiKey: Boolean(systemSettings.geminiApiKey && systemSettings.geminiApiKey.trim().length > 10),
-      maskedGeminiApiKey: maskApiKey(systemSettings.geminiApiKey),
+      hasGeminiApiKey: hasKey,
+      maskedGeminiApiKey: isAdmin ? maskApiKey(systemSettings.geminiApiKey) : '',
       cpiCutoff: systemSettings.cpiCutoff,
       spiCutoff: systemSettings.spiCutoff,
       criticalCutoff: systemSettings.criticalCutoff,
       emailAlerts: systemSettings.emailAlerts,
-      tokenBudgetLimit: systemSettings.tokenBudgetLimit
-    }
+      tokenBudgetLimit: systemSettings.tokenBudgetLimit,
+    },
   });
 };
 
 export const updateSettings = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { geminiApiKey, cpiCutoff, spiCutoff, criticalCutoff, emailAlerts, tokenBudgetLimit } = req.body;
+    const { geminiApiKey, cpiCutoff, spiCutoff, criticalCutoff, emailAlerts } = req.body;
 
     if (typeof geminiApiKey === 'string' && geminiApiKey.trim().length > 0) {
       systemSettings.geminiApiKey = geminiApiKey.trim();
@@ -54,7 +58,12 @@ export const updateSettings = async (req: AuthRequest, res: Response): Promise<v
       action: 'SETTINGS_UPDATED',
       entityType: 'System',
       entityId: 'SYSTEM_CONFIG',
-      details: `Updated EVM thresholds (CPI < ${systemSettings.cpiCutoff}, SPI < ${systemSettings.spiCutoff}, Critical ≥ ${systemSettings.criticalCutoff})`
+      details: `Updated EVM thresholds (CPI < ${systemSettings.cpiCutoff}, SPI < ${systemSettings.spiCutoff}, Critical ≥ ${systemSettings.criticalCutoff})`,
+    });
+
+    logger.audit('System settings updated', {
+      adminId: req.user?._id.toString(),
+      updatedApiKey: Boolean(typeof geminiApiKey === 'string' && geminiApiKey.trim().length > 0),
     });
 
     res.status(200).json({
@@ -67,11 +76,10 @@ export const updateSettings = async (req: AuthRequest, res: Response): Promise<v
         spiCutoff: systemSettings.spiCutoff,
         criticalCutoff: systemSettings.criticalCutoff,
         emailAlerts: systemSettings.emailAlerts,
-        tokenBudgetLimit: systemSettings.tokenBudgetLimit
-      }
+        tokenBudgetLimit: systemSettings.tokenBudgetLimit,
+      },
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
-

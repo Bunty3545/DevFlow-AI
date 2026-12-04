@@ -58,11 +58,14 @@ export const checkAndPerformDailyMidnightReset = (): boolean => {
 };
 
 // Automatic background interval checking for 12:00 AM midnight transition every 60 seconds
-setInterval(() => {
+const resetTimer = setInterval(() => {
   try {
     checkAndPerformDailyMidnightReset();
   } catch {}
 }, 60 * 1000);
+if (typeof resetTimer.unref === 'function') {
+  resetTimer.unref();
+}
 
 export const getTokenStats = () => {
   checkAndPerformDailyMidnightReset();

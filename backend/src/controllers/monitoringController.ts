@@ -129,6 +129,14 @@ export const reviewProgressUpdate = async (req: AuthRequest, res: Response): Pro
       return;
     }
 
+    if (update.status === 'Approved' || update.status === 'Rejected') {
+      res.status(409).json({
+        success: false,
+        message: `This progress update has already been ${update.status.toLowerCase()}.`
+      });
+      return;
+    }
+
     update.status = status;
     update.reviewRemarks = reviewRemarks || '';
     update.reviewedBy = req.user?.name || 'Monitoring Officer';

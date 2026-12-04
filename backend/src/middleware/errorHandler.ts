@@ -1,20 +1,43 @@
 import { Request, Response, NextFunction } from 'express';
+import { config } from '../config/config';
+import { logger, TracedRequest } from '../utils/logger';
 
-export const errorHandler = (
-  err: any,
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void => {
-  console.error('[Error Handler]', err);
-
-  const statusCode = err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
-  const message = err.message || 'Internal Server Error';
-
-  res.status(statusCode).json({
+export const notFoundHandler = (req: TracedRequest, res: Response): void => {
+  res.status(404).json({
     success: false,
-    message,
-    stack: process.env.NODE_ENV === 'production' ? undefined : err.stack
+    code: 'NOT_FOUND',
+    message: `Route ${req.method} ${req.originalUrl} does not exist.`,
+    requestId: req.requestId,
   });
 };
 
+export const errorHandler = (
+  err: any,
+  req: TracedRequest,
+  res: Response,
+  _next: NextFunction
+): void => {
+  const statusCode = err.statusCode || (res.statusCode && res.statusCode !== 200 ? res.statusCode : 500);
+
+  logger.error(err.message || 'Unhandled server error', {
+    category: 'UNHANDLED_ERROR',
+    statusCode,
+    path: req.originalUrl,
+    method: req.method,
+    requestId: req.requestId,
+    stack: config.isProd ? undefined : err.stack,
+  });
+
+  const safeMessage =
+    config.isProd && statusCode >= 500
+      ? 'An unexpected internal error occurred. Please try again or contact the system administrator.'
+      : err.message || 'Internal Server Error';
+
+  res.status(statusCode).json({
+    success: false,
+    code: err.code || (statusCode >= 500 ? 'INTERNAL_ERROR' : 'REQUEST_ERROR'),
+    message: safeMessage,
+    requestId: req.requestId,
+    ...(config.isProd ? {} : { stack: err.stack }),
+  });
+};

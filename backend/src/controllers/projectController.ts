@@ -2,6 +2,44 @@ import { Response } from 'express';
 import { ProjectRepo, MilestoneRepo, IssueRepo, ActivityLogRepo } from '../models/store';
 import { AuthRequest } from '../middleware/auth';
 import { calculateProjectRisk } from '../services/riskEngine';
+import { escapeRegex } from '../utils/validation';
+
+const ALLOWED_SORT_FIELDS = new Set([
+  'createdAt',
+  'name',
+  'projectId',
+  'approvedCost',
+  'actualExpenditure',
+  'actualProgress',
+  'riskScore',
+  'cpi',
+  'spi',
+]);
+
+const UPDATABLE_PROJECT_FIELDS = new Set([
+  'name',
+  'description',
+  'sector',
+  'ministry',
+  'state',
+  'district',
+  'implementingAgency',
+  'projectManager',
+  'managerEmail',
+  'approvedCost',
+  'revisedCost',
+  'actualExpenditure',
+  'startDate',
+  'targetCompletionDate',
+  'actualCompletionDate',
+  'plannedProgress',
+  'actualProgress',
+  'status',
+  'latitude',
+  'longitude',
+  'imageUrl',
+  'keyHighlights',
+]);
 
 export const getProjects = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -15,7 +53,7 @@ export const getProjects = async (req: AuthRequest, res: Response): Promise<void
       sortBy = 'createdAt',
       order = 'desc',
       page = '1',
-      limit = '50'
+      limit = '50',
     } = req.query;
 
     const filter: any = {};
@@ -24,12 +62,13 @@ export const getProjects = async (req: AuthRequest, res: Response): Promise<void
       filter.projectId = { $in: req.user.assignedProjects };
     }
 
-    if (search) {
+    if (typeof search === 'string' && search.trim().length > 0) {
+      const safeSearch = escapeRegex(search.trim().slice(0, 100));
       filter.$or = [
-        { name: { $regex: search as string, $options: 'i' } },
-        { projectId: { $regex: search as string, $options: 'i' } },
-        { district: { $regex: search as string, $options: 'i' } },
-        { implementingAgency: { $regex: search as string, $options: 'i' } }
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { projectId: { $regex: safeSearch, $options: 'i' } },
+        { district: { $regex: safeSearch, $options: 'i' } },
+        { implementingAgency: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -39,18 +78,18 @@ export const getProjects = async (req: AuthRequest, res: Response): Promise<void
     if (riskLevel && riskLevel !== 'All') filter.riskLevel = riskLevel;
     if (status && status !== 'All') filter.status = status;
 
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 50;
+    const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit as string, 10) || 50));
     const skip = (pageNum - 1) * limitNum;
 
-    const sortOption: any = {};
-    sortOption[sortBy as string] = order === 'asc' ? 1 : -1;
+    const safeSortBy = ALLOWED_SORT_FIELDS.has(sortBy as string) ? (sortBy as string) : 'createdAt';
+    const sortOption: any = { [safeSortBy]: order === 'asc' ? 1 : -1 };
 
     const total = await ProjectRepo.countDocuments(filter);
     const projects = await ProjectRepo.find(filter, {
       sort: sortOption,
       skip,
-      limit: limitNum
+      limit: limitNum,
     });
 
     res.status(200).json({
@@ -60,8 +99,8 @@ export const getProjects = async (req: AuthRequest, res: Response): Promise<void
         total,
         page: pageNum,
         pages: Math.ceil(total / limitNum),
-        limit: limitNum
-      }
+        limit: limitNum,
+      },
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
@@ -72,7 +111,7 @@ export const getProjectById = async (req: AuthRequest, res: Response): Promise<v
   try {
     const { id } = req.params;
     const project = await ProjectRepo.findOne({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { projectId: id.toUpperCase() }]
+      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { projectId: id.toUpperCase() }],
     });
 
     if (!project) {
@@ -87,7 +126,7 @@ export const getProjectById = async (req: AuthRequest, res: Response): Promise<v
       success: true,
       data: project,
       milestones,
-      issues
+      issues,
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
@@ -97,18 +136,26 @@ export const getProjectById = async (req: AuthRequest, res: Response): Promise<v
 export const createProject = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const projectData = req.body;
+    const normalizedId = String(projectData.projectId).trim().toUpperCase();
 
-    const existing = await ProjectRepo.findOne({ projectId: projectData.projectId?.toUpperCase() });
+    const existing = await ProjectRepo.findOne({ projectId: normalizedId });
     if (existing) {
-      res.status(400).json({ success: false, message: `Project ID ${projectData.projectId} already exists.` });
+      res.status(409).json({ success: false, message: `Project ID ${normalizedId} already exists.` });
       return;
     }
 
-    const preliminaryMetrics = calculateProjectRisk(projectData as any);
+    const sanitizedPayload: Record<string, any> = {};
+    for (const key of UPDATABLE_PROJECT_FIELDS) {
+      if (projectData[key] !== undefined) {
+        sanitizedPayload[key] = projectData[key];
+      }
+    }
+
+    const preliminaryMetrics = calculateProjectRisk(sanitizedPayload as any);
 
     const newProject = await ProjectRepo.create({
-      ...projectData,
-      projectId: projectData.projectId.toUpperCase(),
+      ...sanitizedPayload,
+      projectId: normalizedId,
       riskScore: preliminaryMetrics.riskScore,
       riskLevel: preliminaryMetrics.riskCategory,
       cpi: preliminaryMetrics.cpi,
@@ -116,7 +163,7 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
       projectedCostOverrun: preliminaryMetrics.projectedCostOverrun,
       projectedDelayMonths: preliminaryMetrics.projectedDelayMonths,
       predictedCompletionDate: preliminaryMetrics.predictedCompletionDate,
-      aiRiskSummary: preliminaryMetrics.explanation
+      aiRiskSummary: preliminaryMetrics.explanation,
     });
 
     await ActivityLogRepo.create({
@@ -126,13 +173,13 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
       action: 'PROJECT_CREATED',
       entityType: 'Project',
       entityId: newProject.projectId,
-      details: `Registered new project: ${newProject.name} with approved cost ₹${newProject.approvedCost} Cr.`
+      details: `Registered new project: ${newProject.name} with approved cost ₹${newProject.approvedCost} Cr.`,
     });
 
     res.status(201).json({
       success: true,
       message: 'Project created successfully',
-      data: newProject
+      data: newProject,
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
@@ -143,7 +190,7 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
   try {
     const { id } = req.params;
     const project = await ProjectRepo.findOne({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { projectId: id.toUpperCase() }]
+      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { projectId: id.toUpperCase() }],
     });
 
     if (!project) {
@@ -151,7 +198,23 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
-    Object.assign(project, req.body);
+    if (
+      req.user?.role === 'manager' &&
+      req.user.assignedProjects?.length &&
+      !req.user.assignedProjects.includes(project.projectId)
+    ) {
+      res.status(403).json({
+        success: false,
+        message: 'Forbidden: You can only modify projects assigned to your portfolio.',
+      });
+      return;
+    }
+
+    for (const [key, value] of Object.entries(req.body || {})) {
+      if (UPDATABLE_PROJECT_FIELDS.has(key)) {
+        (project as any)[key] = value;
+      }
+    }
     project.lastUpdated = new Date();
 
     const milestones = await MilestoneRepo.find({ projectId: project.projectId });
@@ -176,13 +239,13 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
       action: 'PROJECT_UPDATED',
       entityType: 'Project',
       entityId: project.projectId,
-      details: `Updated parameters for project ${project.projectId}`
+      details: `Updated parameters for project ${project.projectId}`,
     });
 
     res.status(200).json({
       success: true,
       message: 'Project updated successfully',
-      data: project
+      data: project,
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
@@ -193,7 +256,7 @@ export const deleteProject = async (req: AuthRequest, res: Response): Promise<vo
   try {
     const { id } = req.params;
     const project = await ProjectRepo.findOneAndDelete({
-      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { projectId: id.toUpperCase() }]
+      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { projectId: id.toUpperCase() }],
     });
 
     if (!project) {
@@ -211,12 +274,12 @@ export const deleteProject = async (req: AuthRequest, res: Response): Promise<vo
       action: 'PROJECT_DELETED',
       entityType: 'Project',
       entityId: project.projectId,
-      details: `Deleted project: ${project.name} (${project.projectId})`
+      details: `Deleted project: ${project.name} (${project.projectId})`,
     });
 
     res.status(200).json({
       success: true,
-      message: 'Project and associated records deleted successfully'
+      message: 'Project and associated records deleted successfully',
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
