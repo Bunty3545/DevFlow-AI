@@ -1,23 +1,41 @@
-# 🚀 DevFlow AI – AI-Powered Software Development & Project Intelligence Platform
+# DevFlow AI — Predictive Project & Capital Intelligence Platform
 ### Smart India Hackathon 2026 Problem Statement: SIH26103
-**Proposed by:** Ministry of Statistics and Programme Implementation (MoSPI) / Enterprise Project Intelligence  
+**Domain:** Ministry of Statistics and Programme Implementation (MoSPI) / Enterprise Project Intelligence  
 **Capstone Project:** B.Tech Computer Science & Engineering Final-Year Project
 
 ---
 
-## 📌 Executive Summary
+## Executive Summary
 
-**DevFlow AI** is an enterprise-grade, centralized project and development intelligence platform. The platform transitions conventional retrospective project monitoring into proactive, **predictive early-warning surveillance**.
+**DevFlow AI** is a production-hardened, centralized project and capital intelligence platform that transitions retrospective project tracking into **predictive early-warning surveillance**.
 
-It answers four fundamental governance and delivery questions:
-1. **What has happened?** (Historical milestones, financial disbursements, sprint & build progress)
-2. **What is happening?** (Active physical vs financial velocity, ongoing blockers, clearances)
-3. **What could happen next?** (Predictive cost overruns, schedule delay forecasting, Earned Value calculations)
-4. **Which projects need immediate attention?** (Automated algorithmic risk scoring and escalation alerts)
+It answers four core governance questions:
+1. **What has happened?** (Historical milestones, financial disbursements, field inspection logs)
+2. **What is happening?** (Physical vs financial velocity, EXIF-verified site telemetry, active bottlenecks)
+3. **What could happen next?** (Deterministic EVM forecasting, Monte Carlo P10/P50/P90 confidence intervals)
+4. **Which projects need immediate attention?** (Algorithmic 0–100 risk scoring and ministerial escalation alerts)
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full RBAC matrix, mathematical model, security controls, and custom domain HTTPS deployment guide.
 
 ---
 
-## 🚀 Live Services & Ports
+## Automated Testing & Verification
+
+```bash
+# Backend unit & integration tests (RBAC, validation, sanitization, risk & Monte Carlo engines)
+cd backend
+npm run build
+npm test
+
+# Frontend typecheck & production build
+cd frontend
+npx tsc --noEmit
+npm run build
+```
+
+---
+
+## Live Services & Ports
 
 | Component | Port | Status | Health Check URL |
 | :--- | :--- | :--- | :--- |
