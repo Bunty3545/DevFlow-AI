@@ -1100,7 +1100,7 @@ You can:
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Enter your Google Gemini API Key (<code className="text-[11px]">AIzaSy...</code>) below to activate real-time Voice and Screenshot Vision AI immediately. You can also save it in{' '}
+              Enter your AI API Key (<code className="text-[11px]">AQ....</code> / <code className="text-[11px]">AIzaSy...</code> for Gemini, <code className="text-[11px]">sk-...</code> for OpenAI, or <code className="text-[11px]">gsk_...</code> for Groq) to activate real-time Voice and Screenshot Vision AI immediately. You can also save it in{' '}
               <Link href="/settings" className="text-blue-600 underline font-medium">
                 System Settings
               </Link>{' '}
@@ -1123,7 +1123,7 @@ You can:
                   type="password"
                   value={quickApiKey}
                   onChange={(e) => setQuickApiKey(e.target.value)}
-                  placeholder="AIzaSy..."
+                  placeholder="AQ.... / AIzaSy... / sk-... / gsk_..."
                   required
                   className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />

@@ -251,7 +251,7 @@ export default function SettingsPage() {
                 id="gemini-key"
                 type="password"
                 disabled={!isAdmin}
-                placeholder={hasKey ? 'Enter new key to rotate' : 'AIzaSy...'}
+                placeholder={hasKey ? `Active key: ${maskedKey} (enter new key to replace)` : 'AQ.... / AIzaSy... / sk-... / gsk_...'}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-gov-border dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"

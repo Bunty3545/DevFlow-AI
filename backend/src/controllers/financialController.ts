@@ -1,6 +1,7 @@
 import { Response } from 'express';
-import { ProjectRepo, ExpenditureRepo } from '../models/store';
+import { ProjectRepo, ExpenditureRepo, MilestoneRepo, IssueRepo } from '../models/store';
 import { AuthRequest } from '../middleware/auth';
+import { calculateProjectRisk } from '../services/riskEngine';
 
 export const getFinancialOverview = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -54,8 +55,10 @@ export const getFinancialOverview = async (req: AuthRequest, res: Response): Pro
         approvedCost: p.approvedCost,
         revisedCost: p.revisedCost,
         actualExpenditure: p.actualExpenditure,
-        remaining: Number((p.revisedCost - p.actualExpenditure).toFixed(2)),
-        utilization: Number(((p.actualExpenditure / p.revisedCost) * 100).toFixed(1)),
+        remaining: Number(((p.revisedCost || p.approvedCost) - p.actualExpenditure).toFixed(2)),
+        utilization: (p.revisedCost || p.approvedCost) > 0
+          ? Number(((p.actualExpenditure / (p.revisedCost || p.approvedCost)) * 100).toFixed(1))
+          : 0,
         cpi: p.cpi,
         projectedOverrun: p.projectedCostOverrun
       }))
@@ -79,6 +82,11 @@ export const addExpenditure = async (req: AuthRequest, res: Response): Promise<v
       vendorName,
       remarks
     } = req.body;
+
+    if (!projectId) {
+      res.status(400).json({ success: false, message: 'Project ID is required.' });
+      return;
+    }
 
     const project = await ProjectRepo.findOne({ projectId: projectId.toUpperCase() });
     if (!project) {
@@ -104,6 +112,20 @@ export const addExpenditure = async (req: AuthRequest, res: Response): Promise<v
     });
 
     project.actualExpenditure += Number(actualAmount);
+    project.lastUpdated = new Date();
+
+    const milestones = await MilestoneRepo.find({ projectId: project.projectId });
+    const issues = await IssueRepo.find({ projectId: project.projectId });
+    const metrics = calculateProjectRisk(project, milestones, issues);
+    project.riskScore = metrics.riskScore;
+    project.riskLevel = metrics.riskCategory;
+    project.cpi = metrics.cpi;
+    project.spi = metrics.spi;
+    project.projectedCostOverrun = metrics.projectedCostOverrun;
+    project.projectedDelayMonths = metrics.projectedDelayMonths;
+    project.predictedCompletionDate = metrics.predictedCompletionDate;
+    project.aiRiskSummary = metrics.explanation;
+
     await project.save();
 
     res.status(201).json({

@@ -138,6 +138,11 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
     const projectData = req.body;
     const normalizedId = String(projectData.projectId).trim().toUpperCase();
 
+    if (!projectData.projectId || !projectData.name) {
+      res.status(400).json({ success: false, message: 'Project ID and Project Name are required.' });
+      return;
+    }
+
     const existing = await ProjectRepo.findOne({ projectId: normalizedId });
     if (existing) {
       res.status(409).json({ success: false, message: `Project ID ${normalizedId} already exists.` });
@@ -149,6 +154,12 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
       if (projectData[key] !== undefined) {
         sanitizedPayload[key] = projectData[key];
       }
+    }
+    if (!sanitizedPayload.description || !String(sanitizedPayload.description).trim()) {
+      sanitizedPayload.description = `${projectData.name} (${projectData.sector || 'Infrastructure'})`;
+    }
+    if (sanitizedPayload.revisedCost === undefined) {
+      sanitizedPayload.revisedCost = sanitizedPayload.approvedCost;
     }
 
     const preliminaryMetrics = calculateProjectRisk(sanitizedPayload as any);

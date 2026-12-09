@@ -180,7 +180,7 @@ export default function ProjectMap({
           </div>
 
           <div style="display: flex; gap: 6px; margin-top: 8px;">
-            <a href="/monitoring" style="flex: 1; text-align: center; background: #0f172a; color: #ffffff; text-decoration: none; padding: 6px 8px; border-radius: 6px; font-weight: 600; font-size: 10px;">Monitor Live ⏱️</a>
+            <a href="/monitoring?projectId=${p.projectId}" style="flex: 1; text-align: center; background: #0f172a; color: #ffffff; text-decoration: none; padding: 6px 8px; border-radius: 6px; font-weight: 600; font-size: 10px;">Monitor Live ⏱️</a>
             <a href="/projects/${p.projectId}" style="flex: 1; text-align: center; background: #2563eb; color: #ffffff; text-decoration: none; padding: 6px 8px; border-radius: 6px; font-weight: 600; font-size: 10px;">360 Dossier &rarr;</a>
           </div>
         </div>

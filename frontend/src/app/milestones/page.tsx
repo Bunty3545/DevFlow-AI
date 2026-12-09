@@ -200,12 +200,16 @@ export default function MilestonesPage() {
                 <div className="flex items-center space-x-2">
                   <select
                     value={m.status}
+                    disabled={role === 'agency'}
+                    title={role === 'agency' ? 'Only Admin, Manager, or Officer can update milestone status' : 'Change milestone status'}
                     onChange={(e) => {
                       const newSt = e.target.value;
                       const newPct = newSt === 'Completed' ? 100 : m.progressPercentage;
                       handleUpdateStatus(m._id, newSt, newPct);
                     }}
                     className={`px-2.5 py-1 text-xs rounded-lg font-bold border transition-colors ${
+                      role === 'agency' ? 'opacity-70 cursor-not-allowed ' : ''
+                    }${
                       m.status === 'Completed'
                         ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
                         : m.status === 'Delayed'

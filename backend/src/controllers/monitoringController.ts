@@ -66,6 +66,8 @@ export const submitProgressUpdate = async (req: AuthRequest, res: Response): Pro
       return;
     }
 
+    const isAutoApproved = req.user?.role === 'admin';
+
     const update = await ProjectUpdateRepo.create({
       projectId: project.projectId,
       submittedBy: req.user?.name || 'Implementing Agency Staff',
@@ -75,12 +77,12 @@ export const submitProgressUpdate = async (req: AuthRequest, res: Response): Pro
       workCompletedSummary,
       challengesFaced: challengesFaced || '',
       nextMonthPlan: nextMonthPlan || '',
-      status: req.user?.role === 'admin' ? 'Approved' : 'Pending Review',
+      status: isAutoApproved ? 'Approved' : 'Pending Review',
       sitePhotos: sitePhotos || [],
       verifiedPhotos: verifiedPhotos || []
     });
 
-    if (req.user?.role === 'admin' || req.user?.role === 'manager') {
+    if (isAutoApproved) {
       project.actualProgress = Number(physicalProgress);
       project.actualExpenditure += Number(periodExpenditure || 0);
       project.lastUpdated = new Date();

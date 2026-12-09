@@ -534,7 +534,7 @@ export default function GisMapPage() {
                     View Dossier
                   </Link>
                   <Link
-                    href={`/monitoring`}
+                    href={`/monitoring?projectId=${p.projectId}`}
                     className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200"
                   >
                     Monitor

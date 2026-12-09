@@ -108,13 +108,15 @@ export default function FinancialAnalyticsPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setModalOpen(true)}
-          className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Record Expenditure Entry</span>
-        </button>
+        {(role === 'admin' || role === 'manager' || role === 'agency') && (
+          <button
+            onClick={() => setModalOpen(true)}
+            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Record Expenditure Entry</span>
+          </button>
+        )}
       </div>
 
       {/* 5 Financial KPI Cards */}
@@ -148,7 +150,9 @@ export default function FinancialAnalyticsPage() {
           <p className="text-xl font-black text-rose-600 dark:text-rose-400 mt-1">
             ₹{summary.overallVariance.toLocaleString('en-IN')} Cr
           </p>
-          <p className="text-[10px] text-slate-400 mt-1">+{(summary.overallVariance / summary.totalApproved * 100).toFixed(1)}% Cost Revision</p>
+          <p className="text-[10px] text-slate-400 mt-1">
+            +{summary.totalApproved > 0 ? ((summary.overallVariance / summary.totalApproved) * 100).toFixed(1) : '0.0'}% Cost Revision
+          </p>
         </div>
 
         <div className="p-4 rounded-xl border border-gov-border dark:border-gov-darkBorder bg-white dark:bg-gov-darkCard shadow-sm">

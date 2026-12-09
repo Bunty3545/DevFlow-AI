@@ -24,7 +24,7 @@ const getTodayDateString = () => new Date().toISOString().split('T')[0];
 
 // Runtime platform settings (persisted to .runtime-settings.json + config)
 export const systemSettings = {
-  geminiApiKey: config.geminiApiKey || savedSettings.geminiApiKey || '',
+  geminiApiKey: savedSettings.geminiApiKey || config.geminiApiKey || '',
   cpiCutoff: typeof savedSettings.cpiCutoff === 'number' ? savedSettings.cpiCutoff : 0.85,
   spiCutoff: typeof savedSettings.spiCutoff === 'number' ? savedSettings.spiCutoff : 0.85,
   criticalCutoff: typeof savedSettings.criticalCutoff === 'number' ? savedSettings.criticalCutoff : 75,

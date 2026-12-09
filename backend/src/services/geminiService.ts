@@ -46,9 +46,10 @@ export interface AIAssistantResponse {
 }
 
 const GEMINI_MODELS = [
-  'gemini-2.0-flash',
-  'gemini-1.5-flash',
-  'gemini-1.5-pro'
+  'gemini-3.5-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-2.5-flash',
+  'gemini-flash-latest'
 ];
 
 function cleanBase64Image(image?: AIImageInput): AIImageInput | null {
@@ -203,6 +204,100 @@ ${JSON.stringify(
   2
 )}`;
 
+    // Support OpenAI (sk-...) or Groq (gsk_...) keys seamlessly if added externally
+    if (activeGeminiKey.startsWith('sk-') || activeGeminiKey.startsWith('gsk_')) {
+      const isGroq = activeGeminiKey.startsWith('gsk_');
+      const endpoint = isGroq
+        ? 'https://api.groq.com/openai/v1/chat/completions'
+        : 'https://api.openai.com/v1/chat/completions';
+      const modelName = isGroq
+        ? cleanedImage
+          ? 'llama-3.2-90b-vision-preview'
+          : 'llama-3.3-70b-versatile'
+        : 'gpt-4o-mini';
+
+      try {
+        const userContent: any = cleanedImage
+          ? [
+              { type: 'text', text: effectiveQuery },
+              {
+                type: 'image_url',
+                image_url: { url: `data:${cleanedImage.mimeType};base64,${cleanedImage.data}` }
+              }
+            ]
+          : effectiveQuery;
+
+        const openAiMessages = [
+          { role: 'system', content: systemInstruction },
+          ...history
+            .filter(h => h && typeof h.text === 'string' && h.text.trim().length > 0)
+            .slice(-8)
+            .map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.text })),
+          { role: 'user', content: userContent }
+        ];
+
+        const oaiRes = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${activeGeminiKey}`
+          },
+          body: JSON.stringify({
+            model: modelName,
+            messages: openAiMessages,
+            temperature: 0.3,
+            max_tokens: 1500
+          })
+        });
+
+        if (oaiRes.ok) {
+          const oaiJson: any = await oaiRes.json();
+          const text = oaiJson.choices?.[0]?.message?.content?.trim();
+          if (text) {
+            const usage = oaiJson.usage || {};
+            const promptTokens = Number(usage.prompt_tokens || 0);
+            const responseTokens = Number(usage.completion_tokens || 0);
+            const totalTokens = Number(usage.total_tokens || promptTokens + responseTokens);
+
+            systemSettings.tokenUsage.promptUsed += promptTokens;
+            systemSettings.tokenUsage.responseUsed += responseTokens;
+            systemSettings.tokenUsage.totalUsed += totalTokens;
+            systemSettings.tokenUsage.requestsCount += 1;
+            systemSettings.tokenUsage.lastModel = modelName;
+            persistSystemSettings();
+
+            return {
+              answer: text,
+              source: 'gemini',
+              modelUsed: modelName,
+              tokenUsage: { promptTokens, responseTokens, totalTokens },
+              tokenStats: getTokenStats(),
+              relevantProjects: projects.slice(0, 5).map(p => ({
+                projectId: p.projectId,
+                name: p.name,
+                riskScore: p.riskScore,
+                riskLevel: p.riskLevel,
+                actualProgress: p.actualProgress,
+                plannedProgress: p.plannedProgress,
+                approvedCost: p.approvedCost,
+                revisedCost: p.revisedCost
+              })),
+              suggestedFollowUps: [
+                'What are the top mitigation steps for the highest-risk project?',
+                'Compare CPI and SPI across delayed projects',
+                'Give me an executive briefing for this project'
+              ]
+            };
+          }
+        } else {
+          const errJson: any = await oaiRes.json().catch(() => ({}));
+          lastGeminiError = errJson?.error?.message || `${isGroq ? 'Groq' : 'OpenAI'} API HTTP ${oaiRes.status}`;
+        }
+      } catch (err: any) {
+        lastGeminiError = err?.message || 'External AI provider network error';
+      }
+    } else {
+
     const recentHistory = history
       .filter(h => h && typeof h.text === 'string' && h.text.trim().length > 0)
       .slice(-8)
@@ -235,6 +330,7 @@ ${JSON.stringify(
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(20000),
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents,
@@ -322,6 +418,7 @@ ${JSON.stringify(
           lastGeminiError = apiErr?.message || lastGeminiError;
         }
       }
+    }
     }
   }
 

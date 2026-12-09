@@ -84,7 +84,14 @@ export default function MonitoringPortalPage() {
       const res = await api.getProjects();
       if (res.success && res.data.length > 0) {
         setProjects(res.data);
-        const defaultId = res.data[0].projectId;
+        const queryProjectId =
+          typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('projectId')?.toUpperCase()
+            : undefined;
+        const matched = queryProjectId
+          ? res.data.find((p: any) => p.projectId.toUpperCase() === queryProjectId)
+          : null;
+        const defaultId = matched ? matched.projectId : res.data[0].projectId;
         setSelectedProjectId(defaultId);
         await loadDossier(defaultId);
       }
@@ -595,10 +602,14 @@ export default function MonitoringPortalPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors shadow-sm disabled:opacity-50"
+                  disabled={submitting || role === 'officer'}
+                  className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {submitting ? 'Submitting to Directorate...' : 'Submit Progress Update for Review'}
+                  {role === 'officer'
+                    ? 'Officers Verify Updates in Queue →'
+                    : submitting
+                    ? 'Submitting to Directorate...'
+                    : 'Submit Progress Update for Review'}
                 </button>
               </form>
             </div>

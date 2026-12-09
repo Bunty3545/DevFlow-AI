@@ -116,7 +116,7 @@ export default function ProjectDetailsPage() {
 
         <div className="flex items-center space-x-2">
           <Link
-            href={`/monitoring`}
+            href={`/monitoring?projectId=${project.projectId}`}
             className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors"
           >
             Open Monitoring Dossier
